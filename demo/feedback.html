@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Feedback | Keyboard Replay demo</title>
+    <link rel="stylesheet" href="recorder.css">
+    <style>
+      body { max-width: 38rem; margin: 3rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; }
+      button { font: inherit; padding: .4rem .8rem; }
+      :focus-visible { outline: 3px solid #1762d1; outline-offset: 4px; }
+      dialog::backdrop { background: rgb(0 0 0 / 45%); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="journey-start" tabindex="-1">Feedback demo</h1>
+      <p>Press Tab to reach Feedback, Enter to open it, and Escape to close it.</p>
+      <button id="open-feedback" type="button">Feedback</button>
+      <section class="recorder" id="recorder" aria-labelledby="recorder-title" data-filename="feedback-journey.json"></section>
+    </main>
+
+    <dialog id="feedback-dialog" aria-labelledby="feedback-title">
+      <h2 id="feedback-title">Feedback</h2>
+      <form method="dialog">
+        <button type="submit" autofocus>Dismiss</button>
+      </form>
+    </dialog>
+
+    <script>
+      const openFeedback = document.getElementById('open-feedback');
+      const feedbackDialog = document.getElementById('feedback-dialog');
+      openFeedback.addEventListener('click', () => feedbackDialog.showModal());
+    </script>
+    <script src="recorder.js"></script>
+  </body>
+</html>

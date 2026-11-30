@@ -1,0 +1,9 @@
+.recorder {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid #727272;
+}
+
+.recorder ol {
+  padding-inline-start: 1.75rem;
+}
