@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "steps": [
+    { "key": "Tab", "focus": { "role": "button", "name": "Preferences" } },
+    { "key": "Enter", "focus": { "role": "combobox", "name": "Fruit" } },
+    { "key": "Enter", "focus": { "role": "option", "name": "Apple" } },
+    { "key": "ArrowDown", "focus": { "role": "option", "name": "Banana" } },
+    { "key": "Enter", "focus": { "role": "combobox", "name": "Fruit" } },
+    { "key": "Escape", "focus": { "role": "button", "name": "Preferences" } }
+  ]
+}

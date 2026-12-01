@@ -7,6 +7,9 @@
     "test": "playwright test",
     "test:headed": "playwright test --headed",
     "replay": "node scripts/replay-recording.ts",
+    "example:radix": "node examples/radix-focus/compare.ts",
+    "example:radix-slider": "node examples/radix-slider/compare.ts",
+    "build:radix-slider": "node examples/radix-slider/compare.ts --build-only",
     "report": "playwright show-report"
   },
   "devDependencies": {

@@ -1,17 +1,26 @@
-import type { KeyboardStep } from './replay.ts';
+import type { KeyboardStep, SliderValue } from './replay.ts';
 
-const keyPattern = /^(Shift\+)?(Tab|Enter|Escape|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/;
+const keyPattern = /^(Shift\+)?(Tab|Enter|Escape|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Home|End)$/;
+const supportedRoles = ['button', 'link', 'heading', 'combobox', 'option', 'slider'];
+
+function isSliderValue(value: unknown): value is SliderValue {
+  return !!value && typeof value === 'object' && 'name' in value && 'value' in value
+    && typeof value.name === 'string' && value.name.trim().length > 0
+    && typeof value.value === 'number' && Number.isFinite(value.value);
+}
 
 function isStep(value: unknown): value is KeyboardStep {
   if (!value || typeof value !== 'object' || !('key' in value) || !('focus' in value)) return false;
   if (typeof value.key !== 'string' || !keyPattern.test(value.key)) return false;
+  if ('sliderValues' in value && (!Array.isArray(value.sliderValues)
+    || value.sliderValues.length === 0 || !value.sliderValues.every(isSliderValue))) return false;
 
   const { focus } = value;
   if (focus === null) return true;
   if (!focus || typeof focus !== 'object' || !('role' in focus) || !('name' in focus)) return false;
 
   const { role, name } = focus;
-  return (role === 'button' || role === 'link' || role === 'heading')
+  return typeof role === 'string' && supportedRoles.includes(role)
     && typeof name === 'string' && name.trim().length > 0;
 }
 
@@ -24,7 +33,7 @@ export function parseRecording(contents: string): KeyboardStep[] {
     throw new Error('The recording must contain at least one step.');
   }
   if (!recording.steps.every(isStep)) {
-    throw new Error('Each step must contain a supported key and a valid focus target.');
+    throw new Error('Each step must contain a supported key, a valid focus target, and valid slider values when supplied.');
   }
   return recording.steps;
 }

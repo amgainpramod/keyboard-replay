@@ -111,3 +111,16 @@ test('Feedback can record and replay its own journey', async ({ page }, testInfo
   expect(report.passed, JSON.stringify(report.failure)).toBe(true);
   expect(report.steps).toHaveLength(3);
 });
+
+test('replay checks slider values even when focus matches', async ({ page }) => {
+  await page.setContent('<input type="range" aria-label="Minimum" value="20"><input type="range" aria-label="Maximum" value="80">');
+  const minimum = { role: 'slider', name: 'Minimum' } as const;
+  const steps = parseRecording(JSON.stringify({ version: 1, steps: [
+    { key: 'Tab', focus: minimum, sliderValues: [{ name: 'Minimum', value: 20 }] },
+    { key: 'Home', focus: minimum, sliderValues: [{ name: 'Minimum', value: 0 }, { name: 'Maximum', value: 20 }] },
+  ] }));
+  const result = await replayKeyboard(page, steps);
+  expect(result.steps.map(step => step.matched)).toEqual([true, false]);
+  expect(result.failure?.actual).toContain('Minimum=0, Maximum=80');
+  expect(result.failure?.expected).toContain('Minimum=0, Maximum=20');
+});

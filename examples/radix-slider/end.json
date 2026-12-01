@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "steps": [
+    { "key": "Tab", "focus": { "role": "slider", "name": "Minimum" } },
+    {
+      "key": "End",
+      "focus": { "role": "slider", "name": "Maximum" },
+      "sliderValues": [{ "name": "Minimum", "value": 80 }, { "name": "Maximum", "value": 100 }]
+    }
+  ]
+}

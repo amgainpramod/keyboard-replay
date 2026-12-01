@@ -1,0 +1,13 @@
+{
+  "name": "keyboard-replay-radix-example",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@radix-ui/react-dialog": "1.0.4",
+    "select-broken": "npm:@radix-ui/react-select@1.2.1",
+    "select-updated": "npm:@radix-ui/react-select@1.2.2",
+    "esbuild": "0.25.12",
+    "react": "18.2.0",
+    "react-dom": "18.2.0"
+  }
+}

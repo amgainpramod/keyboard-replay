@@ -11,7 +11,7 @@ const saveButton = document.getElementById('save-recording');
 const recordingStatus = document.getElementById('recording-status');
 const recordedSteps = document.getElementById('recorded-steps');
 const journeyStart = document.getElementById('journey-start');
-const supportedKeys = new Set(['Tab', 'Enter', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+const supportedKeys = new Set(['Tab', 'Enter', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
 const pendingKeys = new Map();
 const steps = [];
 let recording = false;
@@ -59,8 +59,9 @@ document.addEventListener('keyup', (event) => {
   // By keyup, the browser has already applied Tab and the dialog's key actions.
   const focused = document.activeElement;
   const roles = { button: 'button', a: 'link', h1: 'heading' };
-  const role = roles[focused?.localName];
-  const focus = role ? { role, name: focused.textContent.trim() } : null;
+  const role = focused?.matches('[role="slider"], input[type="range"]') ? 'slider' : roles[focused?.localName];
+  const name = focused?.getAttribute('aria-label')?.trim() || focused?.textContent.trim();
+  const focus = role && name ? { role, name } : null;
   steps.push({ key, focus });
 
   const step = document.createElement('li');

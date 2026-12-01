@@ -47,6 +47,43 @@ The report opens locally. Select either Settings replay test and open its **Keyb
 
 The [Keyboard check workflow](.github/workflows/keyboard-check.yml) runs on pushes to `main` and on pull requests that target `main`. It prepares Node.js and Chromium, runs the browser tests, and replays the saved Feedback example against its page. A replay mismatch makes the job fail, and the job log shows the expected and actual focus. After pushing the project to GitHub, look for **Keyboard check** in the repository's **Actions** tab.
 
+## Reproduce a reported Radix bug
+
+The [Radix example](examples/radix-focus/fixture.jsx) puts a dropdown inside a dialog and runs the [same keyboard journey](examples/radix-focus/journey.json) with two versions of Radix Select. Dialog stays at `1.0.4`. With Select `1.2.1`, pressing Enter to open the dropdown leaves focus on the Fruit control. With Select `1.2.2`, focus moves to Apple, the arrow key reaches Banana, and Escape closes the dialog. The fixture reproduces the keyboard behaviour described in the report using a small local page. [Radix issue #2275](https://github.com/radix-ui/primitives/issues/2275)
+
+With Node.js 24 and the browser setup above, run the following from this directory:
+
+```sh
+npm ci --prefix examples/radix-focus
+npm run example:radix
+```
+
+This command succeeds if the old version shows the expected failure and the updated version passes the complete journey. The optional example pins the historical dependencies in its own package so the core project can still be installed and tested independently.
+
+## Check the reported Radix slider bug
+
+The [price-range example](examples/radix-slider/fixture.jsx) pins Radix Slider `1.6.1` and starts with Minimum at `20` and Maximum at `80`. The two saved journeys check both focus and the slider values. On the published release, **Home** from Maximum produces `0–80` and **End** from Minimum produces `20–100`. Applying the proposed change to the two keyboard handlers produces `0–20` and `80–100`, respectively. This example allows the handles to cross, so focus follows the moved handle to its new position. [Radix issue #4280](https://github.com/radix-ui/primitives/issues/4280) · [Proposed fix at revision `9cfee78`](https://github.com/radix-ui/primitives/pull/4281/commits/9cfee783f721123a79aca7a7b4f388f3f2a5cb09)
+
+With Node.js 24 and Chromium installed, set up the example and run the comparison from the project directory:
+
+```sh
+npm ci --prefix examples/radix-slider
+npm run example:radix-slider
+```
+
+The demo builds both versions from the pinned package and applies the two proposed edits to the comparison bundle. It reports the expected and actual values for both journeys. The command succeeds when the two journeys fail on the published package and pass with the proposed fix.
+
+To replay each file against the published version individually, use PowerShell:
+
+```powershell
+npm.cmd run build:radix-slider
+$sliderUrl = ([uri](Resolve-Path -LiteralPath 'examples/radix-slider/dist/index.html').Path).AbsoluteUri
+npm.cmd run replay -- 'examples/radix-slider/home.json' --url $sliderUrl
+npm.cmd run replay -- 'examples/radix-slider/end.json' --url $sliderUrl
+```
+
+Both replays should report `CHANGED` on the last key and exit with code `1` on the pinned release. The `sliderValues` field in [home.json](examples/radix-slider/home.json) lists the expected values by control name. You can add it to any replay step that needs to check native range inputs or controls that expose `aria-valuenow`. To see the result yourself, open the built `examples/radix-slider/dist/index.html` in Chromium, press Tab twice, then press Home.
+
 ## Follow the code
 
 1. [The demo page](demo/settings.html) has a Settings button and a native dialog. On the working page, the browser returns focus to Settings when the dialog closes. The `?broken` version simulates a change that clears focus after Escape.
@@ -61,4 +98,4 @@ In [the test](tests/settings.spec.ts), change the expected name on the **Escape*
 
 ## Prototype scope
 
-Both demos share the same recorder. The replay command can open a custom URL in Chromium and starts from the focus state of the newly loaded page. Saved journeys support buttons, links, headings, and steps with no focused control. Replay checks focus immediately after each key. Recording outside the demo pages, asynchronous focus changes, frame handling, and an AI explanation are future work.
+Both demos share the same recorder. The replay command can open a custom URL in Chromium and starts from the focus state of the newly loaded page. Saved journeys support buttons, links, headings, comboboxes, options, sliders, and steps with no focused control. Replay gives focus up to 750 milliseconds to reach each expected target. Recording outside the demo pages, frame handling, and an AI explanation are future work.
