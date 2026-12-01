@@ -28,6 +28,50 @@ npm.cmd run replay -- 'demo/feedback-journey.json' --url $feedbackUrl
 
 To create your own Feedback journey, open the Feedback page and use **Record**, **Tab**, **Enter**, **Esc**, **Stop recording**, and **Save recording**. Run the same command with the path to the downloaded file in place of `demo/feedback-journey.json`.
 
+## Export a replay report
+
+Add `--json` to get a report another tool can read. This report includes the verdict, the steps that ran, and the first change, if there was one. Use `npm --silent` to keep npm's script heading out of the JSON. In PowerShell:
+
+```powershell
+$feedbackUrl = ([uri](Resolve-Path -LiteralPath 'demo/feedback.html').Path).AbsoluteUri
+npm.cmd --silent run replay -- 'demo/feedback-journey.json' --url $feedbackUrl --json
+```
+
+A passed replay exits with `0` and has `"failure": null`. A keyboard change still exits with `1` and fills in `failure` with the key, expected result, and actual result. This option prints the report locally and keeps the usual text output as the default.
+
+## Explain a failed replay with AI
+
+`npm run explain` takes a saved JSON report and returns a plain-language summary, one place to look, and a suggested Playwright assertion. The request to your AI provider contains the failed step and up to three previous steps, including the key presses and expected and actual text. The browser test determines the verdict.
+
+For example, once the Radix slider example is installed and built, save the failing Home replay from PowerShell:
+
+```powershell
+$sliderUrl = ([uri](Resolve-Path -LiteralPath 'examples/radix-slider/dist/index.html').Path).AbsoluteUri
+$replayReport = Join-Path ([System.IO.Path]::GetTempPath()) 'keyboard-replay-report.json'
+npm.cmd --silent run replay -- 'examples/radix-slider/home.json' --url $sliderUrl --json |
+  Set-Content -LiteralPath $replayReport -Encoding utf8
+```
+
+With a [Groq API key](https://console.groq.com/keys), load it in the same PowerShell session and run the explanation:
+
+```powershell
+$key = Read-Host 'Groq API key' -AsSecureString
+$env:GROQ_API_KEY = [System.Net.NetworkCredential]::new('', $key).Password
+npm.cmd run explain -- $replayReport --provider groq
+```
+
+Groq uses `openai/gpt-oss-20b` by default. Set `GROQ_MODEL` to choose another Groq Responses API model that supports structured outputs. [Groq Responses API](https://console.groq.com/docs/responses-api)
+
+For OpenAI, set `OPENAI_API_KEY` in the same PowerShell session:
+
+```powershell
+$key = Read-Host 'OpenAI API key' -AsSecureString
+$env:OPENAI_API_KEY = [System.Net.NetworkCredential]::new('', $key).Password
+npm.cmd run explain -- $replayReport --provider openai
+```
+
+OpenAI uses `gpt-5-mini` by default. Set `OPENAI_MODEL` to use another compatible model. If you leave out `--provider`, the command chooses Groq when `GROQ_API_KEY` is set and OpenAI otherwise. Passing reports return without making an API call. [OpenAI model capabilities](https://developers.openai.com/api/docs/models/gpt-5-mini)
+
 ## Run the first lesson
 
 From this directory, using Node.js 20 or later:
@@ -98,4 +142,4 @@ In [the test](tests/settings.spec.ts), change the expected name on the **Escape*
 
 ## Prototype scope
 
-Both demos share the same recorder. The replay command can open a custom URL in Chromium and starts from the focus state of the newly loaded page. Saved journeys support buttons, links, headings, comboboxes, options, sliders, and steps with no focused control. Replay gives focus up to 750 milliseconds to reach each expected target. Recording outside the demo pages, frame handling, and an AI explanation are future work.
+Both demos share the same recorder. The replay command can open a custom URL in Chromium and starts from the focus state of the newly loaded page. Saved journeys support buttons, links, headings, comboboxes, options, sliders, and steps with no focused control. Replay gives focus up to 750 milliseconds to reach each expected target. Recording outside the demo pages and frame handling are future work.
