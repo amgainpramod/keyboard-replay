@@ -6,6 +6,25 @@ Keyboard Replay is a small Playwright prototype that replays a keyboard journey 
 
 Open [the demo page](demo/settings.html) on the working version. Select **Record**, then press **Tab**, **Enter**, and **Esc**. The list shows where focus landed after each key. Select **Stop recording**, then **Save recording**. Your browser downloads `keyboard-journey.json`, which stores each key and its focus target.
 
+### Record on your own site
+
+With Node.js 24 and the full Chromium browser installed via `npx playwright install chromium`, run:
+
+```sh
+npm run record -- --url https://your-site.example/ --output my-journey.json
+```
+
+1. In the Chromium window that opens, press the keys for one known-good task. Start with a short sequence such as Tab and Enter. Allow the page to settle between keys.
+2. Leave Chromium open, switch back to the terminal, and press Enter to review the captured steps. Type a step number if the captured focus differs from what you expect, then enter the expected control type and name. For example, change a step that lost focus to role `button` and name `Pause audio sample`.
+3. Press Enter at the review prompt to save, or type `q` to discard the recording. If the filename already exists, the command keeps your reviewed steps and offers a numbered filename. Press Enter to use it or type a different name.
+4. Replay the file from the same URL:
+
+```sh
+npm run replay -- my-journey.json --url https://your-site.example/
+```
+
+The recorder saves navigation and activation keys and the named control that receives focus. It skips typed letters, and the first version is scoped to one page and the main document frame. A full reload or navigation requires a new recording on the destination page. Record the behaviour you want to preserve. If you start with a broken interaction, correct the expected target in the saved file before using it as a regression test.
+
 ## Replay a saved recording
 
 With Node.js 24 and the project set up below, run these commands from the project directory. Replace `path/to` with the folder where your browser saved the file. On PowerShell, you can use `npm.cmd`.
@@ -38,6 +57,26 @@ npm.cmd --silent run replay -- 'demo/feedback-journey.json' --url $feedbackUrl -
 ```
 
 A passed replay exits with `0` and has `"failure": null`. A keyboard change still exits with `1` and fills in `failure` with the key, expected result, and actual result. This option prints the report locally and keeps the usual text output as the default.
+
+## Save a PDF with browser screenshots
+
+Add `--pdf` and a filename to save a printable report. It includes the result, the expected and observed focus for every executed step, and a browser screenshot after each step. A blue outline highlights where keyboard focus was captured. The browser stops at the first mismatch, and the PDF still saves when a step fails.
+
+```powershell
+$feedbackUrl = ([uri](Resolve-Path -LiteralPath 'demo/feedback.html').Path).AbsoluteUri
+npm.cmd run replay -- 'demo/feedback-journey.json' --url $feedbackUrl --pdf 'feedback-report.pdf'
+```
+
+If the filename exists, the command adds a number and prints the saved path. Use `--json` together with `--pdf` to keep the machine-readable report as well. The PDF is generated locally and needs no AI key.
+
+To include AI feedback on the first failure, add `--explain` and choose a provider you have configured. For the built Radix slider example in PowerShell:
+
+```powershell
+$sliderUrl = ([uri](Resolve-Path -LiteralPath 'examples/radix-slider/dist/index.html').Path).AbsoluteUri
+npm.cmd run replay -- 'examples/radix-slider/home.json' --url $sliderUrl --pdf 'slider-report.pdf' --explain --provider groq
+```
+
+The report adds what happened, where to look, a proposed change, and how to verify it. It also includes example code to adapt when the replay evidence supports one. Only the text excerpt from the failed replay is sent to the provider. The screenshots stay in the local PDF. Passing replays skip the request, and an API error leaves the screenshots and browser verdict in the report.
 
 ## Explain a failed replay with AI
 
@@ -142,4 +181,4 @@ In [the test](tests/settings.spec.ts), change the expected name on the **Escape*
 
 ## Prototype scope
 
-Both demos share the same recorder. The replay command can open a custom URL in Chromium and starts from the focus state of the newly loaded page. Saved journeys support buttons, links, headings, comboboxes, options, sliders, and steps with no focused control. Replay gives focus up to 750 milliseconds to reach each expected target. Recording outside the demo pages and frame handling are future work.
+The record and replay commands open a custom URL in Chromium and start from the focus state of the newly loaded page. Saved journeys support common named controls including buttons, links, search fields, checkboxes, sliders, and tabs. Replay gives focus up to 750 milliseconds to reach each expected target. Capturing typed input, full page transitions, and frames are future work.

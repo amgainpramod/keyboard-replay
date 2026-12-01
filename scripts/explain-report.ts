@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { explainFailure, explanationProviders, parseFailureEvidence } from '../src/explain.ts';
+import { isExplanationProvider, parseFailureEvidence, requestExplanation } from '../src/explain.ts';
 
 async function main() {
   const { values, positionals } = parseArgs({
@@ -8,8 +8,8 @@ async function main() {
     options: { provider: { type: 'string' } },
   });
   const [file] = positionals;
-  const provider = values.provider ?? (process.env.GROQ_API_KEY?.trim() ? 'groq' : 'openai');
-  if (!file || positionals.length !== 1 || (provider !== 'groq' && provider !== 'openai')) {
+  const { provider } = values;
+  if (!file || positionals.length !== 1 || (provider !== undefined && !isExplanationProvider(provider))) {
     throw new Error('Usage: npm run explain -- <replay-report.json> [--provider groq|openai]');
   }
 
@@ -19,15 +19,13 @@ async function main() {
     return;
   }
 
-  const { keyVariable, modelVariable, defaultModel } = explanationProviders[provider];
-  const apiKey = process.env[keyVariable]?.trim();
-  if (!apiKey) throw new Error(`Set ${keyVariable} before requesting an explanation.`);
-  const model = process.env[modelVariable]?.trim() || defaultModel;
-  const explanation = await explainFailure(evidence, { provider, apiKey, model });
+  const { explanation } = await requestExplanation(evidence, provider);
 
   console.log(`Replay failed at step ${evidence.stepNumber} (${evidence.failure.key}).\n`);
   console.log(`What happened\n${explanation.summary}\n`);
   console.log(`Where to look\n${explanation.whereToLook}\n`);
+  console.log(`What to do\n${explanation.suggestedFix}\n`);
+  if (explanation.suggestedCode) console.log(`Example code to adapt\n${explanation.suggestedCode}\n`);
   console.log(`Suggested test assertion\n${explanation.suggestedAssertion}`);
 }
 

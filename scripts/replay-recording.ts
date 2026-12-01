@@ -1,7 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
+import { failureEvidence, isExplanationProvider, requestExplanation } from '../src/explain.ts';
 import { parseRecording } from '../src/recording.ts';
+import { captureReplayEvidence, writeReplayPdf, type PdfFeedback } from '../src/pdf-report.ts';
 import { replayKeyboard } from '../src/replay.ts';
 
 async function main() {
@@ -11,12 +13,17 @@ async function main() {
       broken: { type: 'boolean' },
       url: { type: 'string' },
       json: { type: 'boolean' },
+      pdf: { type: 'string' },
+      explain: { type: 'boolean' },
+      provider: { type: 'string' },
     },
   });
-  const { broken, url: customUrl, json } = values;
+  const { broken, url: customUrl, json, pdf, explain, provider } = values;
   const [file] = positionals;
-  if (!file || positionals.length !== 1 || customUrl === '' || (broken && customUrl)) {
-    throw new Error('Usage: npm run replay -- <recording.json> [--broken | --url <address>] [--json]');
+  if (!file || positionals.length !== 1 || customUrl === '' || (broken && customUrl)
+    || (pdf !== undefined && !/\.pdf$/i.test(pdf)) || (explain && !pdf)
+    || (provider !== undefined && (!explain || !isExplanationProvider(provider)))) {
+    throw new Error('Usage: npm run replay -- <recording.json> [--broken | --url <address>] [--json] [--pdf <report.pdf> [--explain [--provider groq|openai]]]');
   }
 
   const steps = parseRecording(await readFile(file, 'utf8'));
@@ -31,7 +38,27 @@ async function main() {
     await page.goto(pageUrl.href);
 
     if (!customUrl) await page.locator('#journey-start').focus();
-    const result = await replayKeyboard(page, steps);
+    const images: (Buffer | null)[] = [];
+    const result = await replayKeyboard(page, steps, pdf ? async () => {
+      images.push(await captureReplayEvidence(page));
+    } : undefined);
+
+    if (pdf) {
+      const title = await page.title();
+      let feedback: PdfFeedback | undefined;
+      if (explain && result.failure) {
+        try {
+          feedback = await requestExplanation(failureEvidence(result.steps, result.failure), provider);
+        } catch (error) {
+          feedback = { unavailable: (error instanceof Error ? error.message : String(error)).slice(0, 220) };
+          console.error(`AI feedback unavailable. ${feedback.unavailable}`);
+        }
+      }
+      const saved = await writeReplayPdf(browser, pdf, {
+        title, target: pageUrl, result, images, feedback,
+      });
+      (json ? console.error : console.log)(`PDF saved to ${saved}`);
+    }
 
     if (json) {
       console.log(JSON.stringify({ version: 1, ...result }, null, 2));

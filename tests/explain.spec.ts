@@ -29,6 +29,8 @@ for (const { provider, endpoint, model } of [
     const answer = {
       summary: 'Escape closed the dialog without returning focus to Settings.',
       whereToLook: 'Check how the dialog restores focus when it closes.',
+      suggestedFix: 'If focus is being cleared on close, restore it to Settings.',
+      suggestedCode: 'triggerRef.current?.focus();',
       suggestedAssertion: 'After pressing Escape, assert that the Settings button has focus.',
     };
     const request: typeof fetch = async (url, options) => {

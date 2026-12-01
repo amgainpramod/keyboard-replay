@@ -17,7 +17,11 @@ type StepResult = {
   matched: boolean;
 };
 
-export async function replayKeyboard(page: Page, steps: readonly KeyboardStep[]) {
+export async function replayKeyboard(
+  page: Page,
+  steps: readonly KeyboardStep[],
+  onStep?: (step: StepResult) => Promise<void>,
+) {
   const results: StepResult[] = [];
   const focused = page.locator(':focus');
 
@@ -69,6 +73,7 @@ export async function replayKeyboard(page: Page, steps: readonly KeyboardStep[])
 
     const result = { key, expected, actual, matched };
     results.push(result);
+    if (onStep) await onStep(result);
 
     if (!matched) return { passed: false, steps: results, failure: result };
   }
